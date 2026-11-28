@@ -32,39 +32,6 @@ public class UsagePatternController {
         this.usagePatternService = usagePatternService;
     }
 
-    @Operation(summary = "Registrar nuevo patrón de uso", description = "Crea un registro de patrón detectado indicando impacto, franja horaria y ubicación.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Patrón registrado exitosamente", content = @Content(schema = @Schema(implementation = UsagePatternResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Datos de entrada inválidos"),
-            @ApiResponse(responseCode = "500", description = "Error interno del servidor")
-    })
-    @PostMapping
-    public ResponseEntity<UsagePatternResponse> create(@Valid @RequestBody CreateUsagePatternRequest request) {
-        UsagePattern created = usagePatternService.createPattern(
-                request.userId(),
-                request.type(),
-                request.title(),
-                request.desc(),
-                request.location(),
-                request.impact(),
-                request.tag(),
-                request.time()
-        );
-        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
-    }
-
-    @Operation(summary = "Obtener patrón por ID", description = "Recupera los detalles de un patrón por su identificador único.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Patrón encontrado", content = @Content(schema = @Schema(implementation = UsagePatternResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Patrón no encontrado")
-    })
-    @GetMapping("/{patternId}")
-    public ResponseEntity<UsagePatternResponse> getById(@PathVariable Integer patternId) {
-        return usagePatternService.getById(patternId)
-                .map(pattern -> ResponseEntity.ok(toResponse(pattern)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
     @Operation(summary = "Listar patrones por usuario", description = "Retorna todos los patrones analíticos identificados para un usuario.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Colección de patrones obtenida")
@@ -72,19 +39,6 @@ public class UsagePatternController {
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<UsagePatternResponse>> getByUserId(@PathVariable Integer userId) {
         List<UsagePatternResponse> data = usagePatternService.getByUserId(userId)
-                .stream()
-                .map(this::toResponse)
-                .toList();
-        return ResponseEntity.ok(data);
-    }
-
-    @Operation(summary = "Listar todos los patrones de uso", description = "Retorna el catálogo global de patrones detectados en la plataforma.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Lista completa de patrones")
-    })
-    @GetMapping
-    public ResponseEntity<List<UsagePatternResponse>> getAll() {
-        List<UsagePatternResponse> data = usagePatternService.getAll()
                 .stream()
                 .map(this::toResponse)
                 .toList();
@@ -103,17 +57,6 @@ public class UsagePatternController {
     ) {
         UsagePattern updated = usagePatternService.updateStatus(patternId, request.status());
         return ResponseEntity.ok(toResponse(updated));
-    }
-
-    @Operation(summary = "Eliminar patrón de uso", description = "Remueve un patrón del catálogo.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "204", description = "Patrón eliminado exitosamente"),
-            @ApiResponse(responseCode = "404", description = "Patrón no encontrado")
-    })
-    @DeleteMapping("/{patternId}")
-    public ResponseEntity<Void> delete(@PathVariable Integer patternId) {
-        usagePatternService.deleteById(patternId);
-        return ResponseEntity.noContent().build();
     }
 
     private UsagePatternResponse toResponse(UsagePattern pattern) {
