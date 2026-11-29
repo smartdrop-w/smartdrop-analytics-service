@@ -56,17 +56,6 @@ public class ReportController {
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
     }
 
-    @Operation(summary = "Obtener reporte por ID", description = "Recupera un reporte analítico completo junto a sus métricas vinculadas.")
-    @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Reporte encontrado", content = @Content(schema = @Schema(implementation = ReportResponse.class))),
-            @ApiResponse(responseCode = "404", description = "Reporte no encontrado")
-    })
-    @GetMapping("/{reportId}")
-    public ResponseEntity<ReportResponse> getById(@PathVariable Integer reportId) {
-        Report report = reportService.getReportById(reportId);
-        return ResponseEntity.ok(toResponse(report));
-    }
-
     @Operation(summary = "Listar reportes analíticos", description = "Retorna todos los reportes, con opción de filtrar por el identificador de usuario.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Colección de reportes recuperada")
