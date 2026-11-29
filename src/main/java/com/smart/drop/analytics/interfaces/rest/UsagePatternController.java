@@ -5,12 +5,23 @@ import com.smart.drop.analytics.domain.model.entities.UsagePattern;
 import com.smart.drop.analytics.interfaces.rest.dto.CreateUsagePatternRequest;
 import com.smart.drop.analytics.interfaces.rest.dto.UpdateUsagePatternStatusRequest;
 import com.smart.drop.analytics.interfaces.rest.dto.UsagePatternResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * Controlador REST para detección y gestión de patrones de consumo hídrico.
+ */
+@Tag(name = "Usage Patterns Detection", description = "Endpoints para registro y seguimiento de patrones de consumo anómalos o de optimización")
 @RestController
 @RequestMapping("/api/v1/analytics/patterns")
 public class UsagePatternController {
@@ -21,28 +32,10 @@ public class UsagePatternController {
         this.usagePatternService = usagePatternService;
     }
 
-    @PostMapping
-    public ResponseEntity<UsagePatternResponse> create(@RequestBody CreateUsagePatternRequest request) {
-        UsagePattern created = usagePatternService.createPattern(
-                request.userId(),
-                request.type(),
-                request.title(),
-                request.desc(),
-                request.location(),
-                request.impact(),
-                request.tag(),
-                request.time()
-        );
-        return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(created));
-    }
-
-    @GetMapping("/{patternId}")
-    public ResponseEntity<UsagePatternResponse> getById(@PathVariable Integer patternId) {
-        return usagePatternService.getById(patternId)
-                .map(pattern -> ResponseEntity.ok(toResponse(pattern)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
+    @Operation(summary = "Listar patrones por usuario", description = "Retorna todos los patrones analíticos identificados para un usuario.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Colección de patrones obtenida")
+    })
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<UsagePatternResponse>> getByUserId(@PathVariable Integer userId) {
         List<UsagePatternResponse> data = usagePatternService.getByUserId(userId)
@@ -52,28 +45,18 @@ public class UsagePatternController {
         return ResponseEntity.ok(data);
     }
 
-    @GetMapping
-    public ResponseEntity<List<UsagePatternResponse>> getAll() {
-        List<UsagePatternResponse> data = usagePatternService.getAll()
-                .stream()
-                .map(this::toResponse)
-                .toList();
-        return ResponseEntity.ok(data);
-    }
-
+    @Operation(summary = "Actualizar estado de atención del patrón", description = "Cambia el estado de un patrón a RESOLVED, DISMISSED, o INVESTIGATING.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Estado del patrón actualizado", content = @Content(schema = @Schema(implementation = UsagePatternResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Patrón no encontrado")
+    })
     @PutMapping("/{patternId}/status")
     public ResponseEntity<UsagePatternResponse> updateStatus(
             @PathVariable Integer patternId,
-            @RequestBody UpdateUsagePatternStatusRequest request
+            @Valid @RequestBody UpdateUsagePatternStatusRequest request
     ) {
-        UsagePattern updated = usagePatternService.updateStatus(patternId, request.tag());
+        UsagePattern updated = usagePatternService.updateStatus(patternId, request.status());
         return ResponseEntity.ok(toResponse(updated));
-    }
-
-    @DeleteMapping("/{patternId}")
-    public ResponseEntity<Void> delete(@PathVariable Integer patternId) {
-        usagePatternService.deleteById(patternId);
-        return ResponseEntity.noContent().build();
     }
 
     private UsagePatternResponse toResponse(UsagePattern pattern) {
